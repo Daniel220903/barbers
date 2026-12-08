@@ -1,0 +1,6 @@
+---
+import Barbershop from '../components/Barbershop.astro';
+import { sites } from '../data/sites';
+const site = sites.find(site => site.slug === 'boxers-zona-real')!;
+---
+<Barbershop site={site} />

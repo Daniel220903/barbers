@@ -1,0 +1,272 @@
+Project micrositios_poc {
+  database_type: 'SQLite'
+  Note: 'Modelo lógico para D1. CHECK, triggers, índices parciales y tablas internas de autenticación se definen en migraciones. Fechas UTC en epoch ms.'
+}
+
+Table businesses {
+  id text [pk]
+  slug text [not null, unique]
+  name text [not null]
+  industry text [not null]
+  timezone text [not null]
+  currency text [not null]
+  active integer [not null, default: 1]
+  created_at integer [not null]
+}
+Table business_settings {
+  business_id text [pk, ref: > businesses.id]
+  slot_minutes integer [not null]
+  min_notice_minutes integer [not null]
+  max_advance_days integer [not null]
+  change_notice_minutes integer [not null]
+  schedule_version integer [not null, default: 1]
+  simultaneous_barbers integer [note: 'Cantidad durante todo el horario general; NULL para los modos sin cupo compartido']
+  capacity_mode text [not null, default: 'resource', note: 'single limita a una cita simultánea para todo el negocio; resource limita por recurso']
+}
+Table business_modules {
+  business_id text [not null, ref: > businesses.id]
+  module_key text [not null, note: 'bookings, loyalty, assistant']
+  enabled integer [not null]
+  indexes { (business_id, module_key) [pk] }
+}
+Table owners {
+  business_id text [pk, ref: > businesses.id]
+  auth_user_id text [not null, unique, note: 'ID de usuario en esquema de biblioteca de auth, no incluido aquí']
+  created_at integer [not null]
+}
+Table customers {
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  name text [not null]
+  phone_e164 text [not null]
+  created_at integer [not null]
+  indexes {
+    (business_id, id) [unique]
+    (business_id, phone_e164) [unique]
+  }
+}
+Table services {
+  version integer [not null, default: 1]
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  name text [not null]
+  description text
+  price_minor integer [not null]
+  duration_minutes integer [not null]
+  active integer [not null, default: 1]
+  indexes { (business_id, id) [unique] }
+}
+Table resources {
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  name text [not null]
+  kind text [not null, note: 'person, station, other']
+  active integer [not null, default: 1]
+  indexes { (business_id, id) [unique] }
+}
+Table resource_services {
+  business_id text [not null]
+  resource_id text [not null]
+  service_id text [not null]
+  indexes { (business_id, resource_id, service_id) [pk] }
+}
+Table business_schedules {
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  weekday integer [not null, note: '1=lunes, 7=domingo']
+  start_minute integer [not null]
+  end_minute integer [not null]
+  indexes { (business_id, weekday, start_minute) [unique] }
+}
+Table resource_schedule_days {
+  business_id text [not null]
+  resource_id text [not null]
+  weekday integer [not null, note: 'Fila presente = override; sin intervalos = cerrado']
+  indexes { (business_id, resource_id, weekday) [pk] }
+}
+Table resource_schedules {
+  id text [pk]
+  business_id text [not null]
+  resource_id text [not null]
+  weekday integer [not null]
+  start_minute integer [not null]
+  end_minute integer [not null]
+  indexes { (business_id, resource_id, weekday, start_minute) [unique] }
+}
+Table schedule_blocks {
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  resource_id text [note: 'NULL bloquea todo el negocio']
+  start_at integer [not null]
+  end_at integer [not null]
+  reason text
+  indexes { (business_id, resource_id, start_at) }
+}
+Table appointments {
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  customer_id text [not null]
+  resource_id text [not null]
+  service_id text [not null]
+  service_name_snapshot text [not null]
+  price_minor_snapshot integer [not null]
+  duration_minutes_snapshot integer [not null]
+  currency_snapshot text [not null]
+  start_at integer [not null]
+  end_at integer [not null]
+  status text [not null, note: 'confirmed, completed, cancelled, no_show']
+  source text [not null, note: 'web, assistant, owner']
+  idempotency_key text [not null]
+  request_hash text [not null]
+  created_at integer [not null]
+  updated_at integer [not null]
+  indexes {
+    (business_id, id) [unique]
+    (business_id, idempotency_key) [unique]
+    (business_id, resource_id, status, start_at)
+    (business_id, customer_id, status, start_at)
+  }
+}
+Table appointment_events {
+  id text [pk]
+  business_id text [not null]
+  appointment_id text [not null]
+  event_type text [not null]
+  actor_type text [not null]
+  details_json text [note: 'Sin tokens ni PII innecesaria']
+  created_at integer [not null]
+  indexes { (business_id, appointment_id, created_at) }
+}
+Table visits {
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  customer_id text [not null]
+  service_id text [not null]
+  appointment_id text [note: 'NULL para walk-in']
+  occurred_at integer [not null]
+  idempotency_key text [not null]
+  created_at integer [not null]
+  indexes {
+    (business_id, id) [unique]
+    (business_id, appointment_id) [unique]
+    (business_id, idempotency_key) [unique]
+  }
+}
+Table loyalty_programs {
+  business_id text [pk, ref: > businesses.id]
+  enabled integer [not null]
+}
+Table loyalty_program_versions {
+  id text [pk]
+  business_id text [not null, ref: > loyalty_programs.business_id]
+  version integer [not null]
+  visits_required integer [not null]
+  reward_description text [not null]
+  reward_valid_days integer [note: 'NULL sin vencimiento']
+  created_at integer [not null]
+  indexes {
+    (business_id, id) [unique]
+    (business_id, version) [unique]
+  }
+}
+Table loyalty_program_services {
+  business_id text [not null]
+  program_version_id text [not null]
+  service_id text [not null]
+  indexes { (business_id, program_version_id, service_id) [pk] }
+}
+Table loyalty_cycles {
+  id text [pk]
+  business_id text [not null, ref: > businesses.id]
+  customer_id text [not null]
+  program_version_id text [not null]
+  status text [not null, note: 'open, completed; índice parcial único para open por cliente']
+  started_at integer [not null]
+  completed_at integer
+  indexes {
+    (business_id, id) [unique]
+    (business_id, customer_id, status)
+  }
+}
+Table loyalty_transactions {
+  id text [pk]
+  business_id text [not null]
+  cycle_id text [not null]
+  visit_id text [not null]
+  created_at integer [not null]
+  indexes {
+    (business_id, visit_id) [unique]
+    (business_id, cycle_id)
+  }
+}
+Table loyalty_rewards {
+  id text [pk]
+  business_id text [not null]
+  cycle_id text [not null]
+  description_snapshot text [not null]
+  issued_at integer [not null]
+  expires_at integer
+  redeemed_at integer
+  indexes {
+    (business_id, cycle_id) [unique]
+  }
+}
+Table customer_access_tokens {
+  id text [pk]
+  business_id text [not null]
+  customer_id text [not null]
+  token_hash text [not null, unique]
+  created_at integer [not null]
+  expires_at integer
+  revoked_at integer
+  indexes { (business_id, customer_id) }
+}
+Table appointment_access_tokens {
+  id text [pk]
+  business_id text [not null]
+  appointment_id text [not null]
+  token_hash text [not null, unique]
+  created_at integer [not null]
+  expires_at integer
+  revoked_at integer
+  indexes { (business_id, appointment_id) }
+}
+Table assistant_settings {
+  business_id text [pk, ref: > businesses.id]
+  monthly_budget_minor_usd integer [not null]
+  max_turns integer [not null]
+}
+Table assistant_usage {
+  business_id text [not null, ref: > businesses.id]
+  period text [not null, note: 'YYYY-MM UTC']
+  input_tokens integer [not null, default: 0]
+  output_tokens integer [not null, default: 0]
+  cost_microusd integer [not null, default: 0]
+  reserved_microusd integer [not null, default: 0]
+  indexes { (business_id, period) [pk] }
+}
+
+Ref: resource_services.(business_id, resource_id) > resources.(business_id, id)
+Ref: resource_services.(business_id, service_id) > services.(business_id, id)
+Ref: resource_schedule_days.(business_id, resource_id) > resources.(business_id, id)
+Ref: resource_schedules.(business_id, resource_id, weekday) > resource_schedule_days.(business_id, resource_id, weekday)
+Ref: schedule_blocks.(business_id, resource_id) > resources.(business_id, id)
+Ref: appointments.(business_id, customer_id) > customers.(business_id, id)
+Ref: appointments.(business_id, service_id) > services.(business_id, id)
+Ref: appointments.(business_id, resource_id) > resources.(business_id, id)
+Ref: appointment_events.(business_id, appointment_id) > appointments.(business_id, id)
+Ref: visits.(business_id, customer_id) > customers.(business_id, id)
+Ref: visits.(business_id, service_id) > services.(business_id, id)
+Ref: visits.(business_id, appointment_id) > appointments.(business_id, id)
+Ref: loyalty_program_services.(business_id, program_version_id) > loyalty_program_versions.(business_id, id)
+Ref: loyalty_program_services.(business_id, service_id) > services.(business_id, id)
+Ref: loyalty_cycles.(business_id, customer_id) > customers.(business_id, id)
+Ref: loyalty_cycles.(business_id, program_version_id) > loyalty_program_versions.(business_id, id)
+Ref: loyalty_transactions.(business_id, cycle_id) > loyalty_cycles.(business_id, id)
+Ref: loyalty_transactions.(business_id, visit_id) > visits.(business_id, id)
+Ref: loyalty_rewards.(business_id, cycle_id) > loyalty_cycles.(business_id, id)
+Ref: customer_access_tokens.(business_id, customer_id) > customers.(business_id, id)
+Ref: appointment_access_tokens.(business_id, appointment_id) > appointments.(business_id, id)
+
+
+

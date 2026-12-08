@@ -1,0 +1,241 @@
+---
+import PublicCatalog from './PublicCatalog';
+import type { sites } from '../data/sites';
+interface Props { site: (typeof sites)[number] }
+const { site } = Astro.props;
+---
+<!doctype html>
+<html lang="es-MX">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="description" content={`Encuentra ${site.name} ${site.category} en ${site.district}, Zapopan. Dirección y ruta para llegar.`}/><title>{site.name} {site.category} · {site.district}</title></head>
+<body data-theme={site.theme}><header><a class="brand" href="#inicio">{site.name}<small>{site.category}</small></a><nav aria-label="Principal"><a href="#servicios">Servicios</a><a href="#visita">Ubicación</a><a href="#reservar">Reservar</a></nav></header>
+<main id="inicio"><section class="hero"><div class="intro"><h1>{site.name}<span>{site.category}</span></h1><p class="district"><span>{site.district}</span></p><a class="button" href="#reservar">Reservar cita <span aria-hidden="true">↗</span></a></div><figure class="poster"><img src={site.hero.src} alt={site.hero.alt} width="1536" height="1024" fetchpriority="high"/>{site.hero.caption && <figcaption>{site.hero.caption}</figcaption>}</figure></section>
+<div class="page-details"><PublicCatalog client:load slug={site.slug} street={site.street} neighborhood={site.neighborhood} directions={site.directions} gallery={site.gallery} /></div></main>
+<footer class="site-footer"><div class="footer-inner"><a class="footer-brand" href="#inicio"><strong>{site.name}</strong> <i>{site.category}</i><span>{site.district}</span></a><span class="footer-city">{site.city}</span></div></footer></body></html>
+<style>
+
+
+:global(*){box-sizing:border-box} :global(body){margin:0;color:var(--paper);background:var(--surface);font:1rem/1.55 "Segoe UI",sans-serif}header,main,footer{max-width:78rem;margin:auto;padding-inline:clamp(1.2rem,5vw,5rem)}header,footer,nav{display:flex;align-items:center;justify-content:space-between}header{height:5rem;border-bottom:1px solid #594440}a{color:inherit;text-underline-offset:.3em}.brand{text-decoration:none;font:900 1.6rem/1 Georgia,serif}.brand small,.label,h3{display:block;text-transform:uppercase;letter-spacing:.16em;font:700 .73rem/1.5 "Segoe UI",sans-serif;letter-spacing:.15em}.brand small{font-size:.54rem;text-align:center}.hero{display:grid;grid-template-columns:1.25fr 1fr;margin-block:2rem 3rem;border-bottom:3px solid;padding-bottom:2rem}.intro{padding:clamp(1rem,4vw,4rem) 0}.label{color:#e4b28d}.district{font:italic clamp(1.75rem,4vw,3rem) Georgia,serif;margin:.8rem 0 2rem}h1{font:900 clamp(3.7rem,8vw,7.5rem)/.95 Georgia,serif;letter-spacing:-.07em;margin:2rem 0 0}h1 span{display:block;font:700 clamp(1rem,2vw,1.8rem)/1.6 "Segoe UI",sans-serif;letter-spacing:.31em;text-transform:uppercase}.button{display:inline-flex;gap:2rem;background:#8c263b;color:#fff;padding:.85rem 1.35rem;text-decoration:none;font-weight:650}.button:hover{background:#a03b51}#visita{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2rem;margin-bottom:4rem}h2{font:700 2.3rem Georgia,serif;margin:0}h3{margin-top:.9rem}address{font-style:normal}.link{font-weight:650}footer{border-top:1px solid #594440;padding-block:1.2rem;font-size:.82rem}a:focus-visible{outline:3px solid #156782;outline-offset:4px}@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr);gap:1.25rem}#visita{grid-template-columns:1fr;gap:.9rem}footer{align-items:start;gap:1rem;flex-wrap:wrap}}
+nav{gap:clamp(.7rem,3vw,2rem)}
+.hero{align-items:center}
+.poster{position:relative;margin:0}
+.poster img{display:block;width:100%;height:auto;border:1px solid #594440}
+.poster figcaption{margin-top:.4rem;color:#c9b9ac;font-size:.75rem;text-align:right}
+
+/* La fotografía y el texto forman una sola composición. */
+:global(body) {
+  --surface:#292721;
+  --paper:#fff1d9;
+  --line:#9f8061;
+  --accent:#793145;
+  --form:#f6ecda;
+  --ink:#251b17;
+}
+:global(body[data-theme="dark"]) {
+  --surface:#141211;
+  --paper:#f5ead7;
+  --line:#735946;
+  --accent:#762536;
+}
+header { height:auto; min-height:4.5rem; border:0; gap:.75rem; }
+nav a { text-transform:uppercase; font-size:clamp(.65rem,1.1vw,.82rem); letter-spacing:.11em; text-decoration:none; }
+nav a:hover { text-decoration:underline; }
+.hero {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:center;
+  min-height:clamp(29rem,54vw,43rem);
+  margin:0 calc(-1 * clamp(1.2rem,5vw,5rem)) 2rem;
+  padding:clamp(2.5rem,6vw,6rem) clamp(1.2rem,5vw,5rem);
+  border:0;
+  overflow:hidden;
+}
+.hero::after {
+  content:'';
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(90deg,#141211 0%,rgba(20,18,17,.96) 21%,rgba(20,18,17,.72) 43%,transparent 75%),
+    linear-gradient(0deg,#141211 0%,transparent 28%);
+  pointer-events:none;
+}
+.intro { padding:0; }
+.hero h1 { margin:0; }
+.hero h1 span { margin-top:.23em; text-transform:none; letter-spacing:-.025em; font:italic 400 .49em/1 Georgia,serif; }
+.district { display:flex; gap:.65em; align-items:center; margin:1.35rem 0 2.2rem; font-size:clamp(1.45rem,3vw,2.5rem); }
+.district::before,.district::after { content:''; width:1.8em; height:1px; background:#c7a98d; }
+.button { border-radius:.3rem; padding:.85rem 1.5rem; font:700 1.1rem Georgia,serif; }
+.poster { position:absolute; z-index:-2; inset:0; }
+.poster img { height:100%; border:0; object-fit:cover; object-position:center 56%; }
+.poster figcaption { position:absolute; z-index:1; bottom:.6rem; right:1rem; margin:0; }
+
+@media(max-width:680px) {
+  nav { gap:.65rem; }
+  .hero { min-height:35rem; align-items:end; }
+  .hero::after { background:linear-gradient(0deg,#141211 4%,rgba(20,18,17,.91) 22%,rgba(20,18,17,.52) 52%,transparent 83%); }
+  .poster img { object-position:65% 40%; }
+  .district { margin:.9rem 0 1.35rem; }
+}
+.page-details :global(section) { scroll-margin-top:1rem; }
+.page-details :global(h2) { font-size:clamp(1.85rem,4vw,3rem); margin:0 0 .7em; }
+.page-details :global(.service-menu) { margin:0 0 clamp(2rem,6vw,4.5rem); }
+.page-details :global(.service-menu ul) { padding:0; margin:0; list-style:none; }
+.page-details :global(.service-menu li) {
+  display:grid; grid-template-columns:minmax(0,1fr) 6rem 8rem;
+  gap:1rem; align-items:baseline; padding:.85rem 0; border-bottom:1px solid var(--line);
+}
+.page-details :global(.service-menu strong) { font:700 clamp(1.15rem,2vw,1.55rem) Georgia,serif; }
+.page-details :global(.service-menu li span:last-child) { text-align:right; font-variant-numeric:tabular-nums; }
+.page-details :global(.gallery) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:1rem; margin-bottom:2rem; }
+.page-details :global(.gallery img) { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+.page-details :global(.reservation) {
+  margin:0 0 clamp(2rem,6vw,4.5rem); padding:clamp(1.15rem,4vw,3rem);
+  background:var(--form); color:var(--ink); border:4px double var(--line);
+}
+.page-details :global(.reservation h2) { text-align:center; }
+.page-details :global(.reservation > p) { text-align:center; }
+.page-details :global(.reservation fieldset) {
+  margin:0; padding:0; border:0; min-width:0; display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:1rem;
+}
+.page-details :global(.reservation label) { display:grid; gap:.35rem; align-content:start; font-weight:600; min-width:0; }
+.page-details :global(.reservation input), .page-details :global(.reservation select) {
+  width:100%; font:inherit; color:var(--ink); background:#fff9ed; border:1px solid var(--line); padding:.65rem;
+}
+.page-details :global(.reservation .booking-submit) { grid-column:1/-1; justify-self:center; margin-top:.5rem; }
+.page-details :global(button), .page-details :global(.action) {
+  display:inline-block; padding:.65rem 1.15rem; background:var(--accent);
+  color:#fff5e7; border:0; font:600 1rem/1.5 "Segoe UI",sans-serif; text-decoration:none; cursor:pointer;
+}
+.page-details :global(.visit-grid) { display:grid; grid-template-columns:1fr 1fr; gap:clamp(1.25rem,5vw,4rem); margin-bottom:3rem; }
+.page-details :global(.visit-grid section+section) { border-inline-start:1px solid var(--line); padding-inline-start:clamp(1.25rem,4vw,3rem); }
+.page-details :global(.visit-grid dl) { margin:0; }
+.page-details :global(.visit-grid dl div) { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem 1rem; border-bottom:1px solid var(--line); padding:.4rem 0; }
+.page-details :global(.visit-grid dd) { margin:0; }
+.page-details :global(.location-links) { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-top:1rem; }
+.page-details :global(.loyalty-note) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem 1.5rem; border:1px solid var(--line); padding:1rem 1.4rem; margin-bottom:2.5rem; }
+.page-details :global(.loyalty-note h2) { font-size:1.6rem; margin:0; }
+.page-details :global(.loyalty-note p) { margin:.35rem 0; }
+@media(max-width:600px) {
+  .page-details :global(.service-menu li) { grid-template-columns:1fr auto; gap:.2rem 1rem; }
+  .page-details :global(.service-menu strong) { grid-column:1/-1; }
+  .page-details :global(.visit-grid) { grid-template-columns:1fr; }
+  .page-details :global(.visit-grid section+section) { border-inline-start:0; border-top:1px solid var(--line); padding:1.25rem 0 0; }
+}
+.page-details {
+  --editorial: Georgia, "Times New Roman", serif;
+}
+.page-details :global(.service-menu li),
+.page-details :global(.visit-grid) {
+  font-family:var(--editorial);
+  font-size:1.125rem;
+}
+.page-details :global(.service-menu li span:nth-child(2)),
+.page-details :global(.visit-grid dd) { font-style:italic; }
+.page-details :global(.service-menu li span:last-child) { font-weight:700; }
+.page-details :global(.reservation) {
+  padding:clamp(1.25rem,3.5vw,2.6rem);
+  margin:0 0 clamp(2.25rem,5vw,4rem);
+  outline:1px solid #c5a17d;
+  outline-offset:4px;
+  border:3px double #9c7754;
+}
+.page-details :global(.reservation h2) {
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(.55rem,2.5vw,2rem); margin-bottom:.65em;
+}
+.page-details :global(.reservation h2::before),
+.page-details :global(.reservation h2::after) {
+  content:''; flex:1; min-width:.4rem; max-width:12rem; height:1px; background:#a7815f;
+}
+.page-details :global(.reservation fieldset) { display:grid; grid-template-columns:minmax(0,1fr); gap:.85rem; }
+.page-details :global(.booking-row) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(.75rem,2vw,1.5rem); }
+.page-details :global(.booking-contact) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.page-details :global(.reservation label) { font:700 1.05rem/1.35 var(--editorial); }
+.page-details :global(.reservation input),
+.page-details :global(.reservation select) {
+  box-sizing:border-box; min-height:2.75rem; padding:.55rem .72rem;
+  font:400 1rem/1.3 var(--editorial); border:1px solid #a48565;
+  border-radius:.125rem; background:#fff8e9; color:var(--ink);
+}
+.page-details :global(.reservation select) {
+  appearance:none;
+  padding-right:2rem;
+  background: no-repeat right .75rem center / .85rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%234b3426' stroke-width='1.5'/%3E%3C/svg%3E") #fff8e9;
+}
+.page-details :global(.reservation :is(input,select,button):focus-visible) { outline:2px solid #762536; outline-offset:2px; }
+.page-details :global(.reservation select:disabled) { background-color:#eee3d0; color:#625041; }
+.page-details :global(.reservation button:disabled) { opacity:.68; cursor:default; }
+.page-details :global(.reservation .booking-submit) { min-width:min(100%,15rem); font:700 1.2rem var(--editorial); padding:.75rem 1.3rem; }
+.page-details :global(.booking-status) { text-align:center; margin:0; }
+.page-details :global(.booking-status:empty) { display:none; }
+.page-details :global(.visit-grid h2 svg), .page-details :global(address svg) { width:1.25em; height:1.25em; stroke-width:1.45; flex:none; }
+.page-details :global(.visit-grid h2 svg) { vertical-align:middle; width:.8em; height:.8em; }
+.page-details :global(address) { display:flex; align-items:flex-start; gap:.6rem; }
+.page-details :global(.location-links) { padding-inline-start:1.85rem; }
+.page-details :global(.loyalty-note) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; }
+.page-details :global(.loyalty-note svg) { width:2.8rem; height:2.8rem; stroke-width:1.3; }
+.site-footer { display:block; padding-block:0; border:0; }
+.footer-inner { border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:.9rem; align-items:center; justify-content:space-between; padding:1rem 0 1.6rem; }
+.footer-brand { font:1.22rem Georgia,serif; text-decoration:none; }
+.footer-brand span { display:inline-block; border-inline-start:1px solid var(--line); padding-inline-start:.8rem; margin-inline-start:.65rem; font-style:italic; }
+.footer-city { text-transform:uppercase; font:700 .75rem Georgia,serif; letter-spacing:.15em; }
+@media(max-width:650px) {
+  .page-details :global(.booking-row),.page-details :global(.booking-contact) { grid-template-columns:1fr; }
+  .page-details :global(.loyalty-note) { grid-template-columns:auto minmax(0,1fr); }
+  .page-details :global(.loyalty-note a) { grid-column:2; }
+}
+.page-details :global(.date-picker) { display:grid; gap:.55rem; }
+.page-details :global(.date-heading) { display:flex; align-items:center; justify-content:space-between; gap:.6rem; font:700 1.05rem Georgia,serif; }
+.page-details :global(.date-options) { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.35rem; }
+.page-details :global(.reservation .date-option),.page-details :global(.reservation .date-more) {
+  min-width:0; margin:0; color:var(--ink); background:#fff8e9; font-family:Georgia,serif;
+}
+.page-details :global(.reservation .date-option) {
+  width:100%; min-height:3.2rem; display:grid; justify-items:center; gap:.1rem;
+  padding:.35rem .1rem; border:1px solid #a48565;
+}
+.page-details :global(.date-option span) { font-size:clamp(.67rem,2.2vw,.85rem); }
+.page-details :global(.date-option strong) { font-size:1.15rem; }
+.page-details :global(.reservation .date-option[aria-pressed="true"]) { background:var(--accent); color:#fff5e7; border-color:var(--accent); }
+.page-details :global(.reservation .date-more) { background:none; text-decoration:underline; padding:.25rem; font-size:.95rem; min-height:2.75rem; }
+.page-details :global(.chosen-date) { margin:0; font-size:.9rem; }
+.page-details :global(.booking-calendar) {
+  width:min(100%,26rem); padding:.75rem;
+  background:#fff8e9; border:1px solid #a48565; border-radius:.2rem;
+}
+.page-details :global(.calendar-heading) {
+  display:grid; grid-template-columns:2.75rem 1fr 2.75rem; align-items:center;
+  text-align:center; font:700 1.1rem Georgia,serif;
+}
+.page-details :global(.calendar-days) {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.2rem; margin-top:.45rem;
+}
+.page-details :global(.calendar-weekday) { text-align:center; font-size:.74rem; color:#684e39; padding:.3rem 0; }
+.page-details :global(.reservation .calendar-day),
+.page-details :global(.reservation .calendar-nav) {
+  width:100%; min-width:0; margin:0; padding:0; min-height:2.6rem;
+  color:var(--ink); background:transparent; border:1px solid transparent;
+  border-radius:.18rem; font:700 1rem Georgia,serif;
+}
+.page-details :global(.reservation .calendar-nav) { font-size:1.4rem; border-color:#c5a789; }
+.page-details :global(.reservation .calendar-day[aria-current="date"]) { border-color:#a48565; }
+.page-details :global(.reservation .calendar-day:hover:not(:disabled)) { background:#f0dfc8; }
+.page-details :global(.reservation .calendar-day[aria-pressed="true"]) { background:var(--accent); color:#fff5e7; }
+.page-details :global(.reservation .calendar-day:disabled) { opacity:.4; }
+.page-details :global(.calendar-heading strong) { min-width:0; }
+.page-details :global(.calendar-heading strong::first-letter) { text-transform:uppercase; }
+.page-details :global(.reservation .calendar-day) { display:grid; place-content:center; gap:.08rem; line-height:1; }
+.page-details :global(.calendar-day small) { font:400 .66rem/1 "Segoe UI",sans-serif; }
+.page-details :global(.reservation .adjacent-day:not([aria-pressed="true"])) { color:#795c48; background:#f1e6d4; }
+</style>
+
+
+
+
+
+
+
+
+
+

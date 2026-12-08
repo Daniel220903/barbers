@@ -1,0 +1,9 @@
+---
+import Barbershop from '../../components/Barbershop.astro';
+import { sites } from '../../data/sites';
+export function getStaticPaths() {
+  return sites.map(site => ({ params: { slug: site.slug }, props: { site } }));
+}
+const { site } = Astro.props;
+---
+<Barbershop site={site} />
