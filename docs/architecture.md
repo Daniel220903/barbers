@@ -37,7 +37,7 @@ Cada módulo puede tener route, service, repository solo cuando haga falta. No i
 ## Autenticación
 Correo/contraseña para propietario. Candidato Better Auth con D1, registro público deshabilitado y alta manual. Verificar versión estable, migraciones y costo de CPU del hash en workerd antes de adoptar. No diseñar algoritmo de contraseñas propio ni reducir factor de seguridad para encajar en free tier. Si requiere plan pagado, presupuestarlo. Tablas internas de auth se generan con la herramienta elegida; `owners.auth_user_id` enlaza la identidad autenticada con el negocio. Sesiones en cookie HttpOnly, Secure en producción, SameSite, protección CSRF/origin, rate limit y revocación. Recuperación por correo verificado requiere proveedor de email (pendiente); antes del piloto real debe existir recuperación segura. Secretos solo en bindings/secret store, no frontend.
 
-Clientes: enlaces de capacidad aleatorios de al menos 128 bits (preferir 256), hash SHA-256 en DB; tokens distintos para cita y lealtad. Transmitir token en fragmento de URL y canjearlo desde JS mediante POST, o alternativa equivalente revisada; no registrar cuerpo sensible. Mostrar QR/enlace de lealtad únicamente al cliente tras emisión verificada por dueño. No usar teléfono como contraseña. `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, noindex; no analytics externos en páginas privadas.
+Clientes: enlaces de capacidad aleatorios de al menos 128 bits (preferir 256), hash SHA-256 en DB; tokens distintos para cita y lealtad. Transmitir token en fragmento de URL y canjearlo desde JS mediante POST, o alternativa equivalente revisada; no registrar cuerpo sensible. La tarjeta de lealtad se guarda después en una cookie HttpOnly de primera parte (`__Host-loyalty_card` en HTTPS, `SameSite=Lax`, 400 días), porque Safari borra el localStorage tras 7 días sin visitas. Las rutas de cliente exigen el mismo `Origin`. Cada QR de sello o atención lleva un código de 6 dígitos alternativo, válido solo con la tarjeta de su cliente y con 5 intentos fallidos. Mostrar QR/enlace de lealtad únicamente al cliente tras emisión verificada por dueño. No usar teléfono como contraseña. `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, noindex; no analytics externos en páginas privadas.
 
 ## API mínima
 | Ruta (relativa a /api) | Acceso |
@@ -60,6 +60,9 @@ Clientes: enlaces de capacidad aleatorios de al menos 128 bits (preferir 256), h
 | POST /owner/loyalty/rewards/:id/redeem | Sesión propietario |
 | POST /owner/customers/:id/loyalty-access | Sesión propietario |
 | POST /public/:slug/assistant | Público, cuota y rate limit |
+
+## Protección de rutas públicas
+La alta pública de citas verifica un token de Cloudflare Turnstile en el servidor; el reintento idempotente de la misma reserva no lo exige. El binding `PUBLIC_LIMITER` limita a 30 escrituras por minuto por IP en `/api/public/*` y `/api/customer/*`. El límite de Cloudflare se cuenta por ubicación: es una barrera contra abuso, no un contador exacto. Despliegue: [deploy.md](deploy.md).
 
 ## Consistencia y concurrencia
 - D1 batch ejecuta sentencias atómicamente. No usar transacciones interactivas de Drizzle como si D1 fuera PostgreSQL.

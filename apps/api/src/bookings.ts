@@ -3,8 +3,10 @@ import { Temporal } from '@js-temporal/polyfill';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { availability, BookingError, profile } from './availability';
 import { bookingQuery, createBooking, manageBooking, slugSchema } from '@micrositios/shared';
+import type { OwnerBindings } from './auth';
+import { verifyTurnstile } from './protection';
 
-export const bookings = new Hono<{Bindings:{DB:D1Database}}>();
+export const bookings = new Hono<{Bindings:OwnerBindings}>();
 bookings.use('*',async(c,next)=>{c.header('Cache-Control','no-store');await next();});
 const digest = async (s:string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
 function slug(value:string|undefined) {
@@ -42,7 +44,7 @@ bookings.get('/public/:slug/availability',async c=>{
   const {p,service:item,slots,resources}=await availability(c.env.DB,slug(c.req.param('slug')),service,date,resource);
   return c.json({slots:[...slots.keys()],resources,timezone:p.timezone,version:item.version});
 });
-export async function reserve(c:Pick<Context,'req'|'json'> & {env:{DB:D1Database}}, ownerSlug?:string) {
+export async function reserve(c:Pick<Context,'req'|'json'> & {env:Pick<OwnerBindings,'DB'|'TURNSTILE_SECRET_KEY'>}, ownerSlug?:string) {
   const parsed=createBooking.safeParse(await c.req.json().catch(()=>null));
   if(!parsed.success) throw new BookingError(400,'invalid_request');
   const data=parsed.data;
@@ -62,6 +64,8 @@ export async function reserve(c:Pick<Context,'req'|'json'> & {env:{DB:D1Database
     return true;
   };
   if(await replay()) return c.json({confirmed:true});
+  // Las reservas públicas exigen Turnstile; el reintento idempotente de arriba no lo necesita.
+  if(!manual && !await verifyTurnstile(c.env,data.turnstile,c.req.raw.headers)) throw new BookingError(403,'turnstile_failed');
   for(let attempt=0;attempt<3;attempt++){
     const p=await profile(db,businessSlug,manual);
     const date=Temporal.Instant.fromEpochMilliseconds(data.start).toZonedDateTimeISO(p.timezone).toPlainDate().toString();

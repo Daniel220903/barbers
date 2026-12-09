@@ -81,6 +81,8 @@ Aplicar las migraciones locales y acceder a `/admin/` con la cuenta del propieta
 
 ## Reserva pública
 
+La reserva pública exige la verificación anti-bots de Cloudflare Turnstile. En local se usan las claves públicas de prueba de `wrangler.jsonc`, que siempre aprueban; la verificación del servidor necesita conexión a internet. Las escrituras de `/api/public/*` y `/api/customer/*` tienen un límite de 30 por minuto por IP.
+
 Aplicar las migraciones con `corepack pnpm db:migrate` y cargar el seed con `corepack pnpm db:seed`. Desde `/admin/`, publicar un servicio y definir el horario general de BOXERS. En la agenda por barbero, agregar los barberos que atenderán. El formulario del [micrositio de BOXERS](http://127.0.0.1:8787/b/boxers-zona-real/) aparece cuando hay al menos un servicio publicado.
 
 El cliente elige servicio, fecha y hora, e introduce nombre y teléfono. En el modo individual puede seleccionar un barbero o aceptar cualquiera disponible. Los modos de capacidad compartida usan el horario general. Tras confirmar, el cliente puede guardar su enlace privado para consultar, cancelar o reprogramar dentro del plazo del negocio. El enlace permite gestionar esa cita y debe mantenerse privado.
@@ -97,14 +99,14 @@ Para cancelar desde el panel se requiere un motivo. Desde el inicio de la cita, 
 
 Aplicar las migraciones locales. En **Lealtad**, configurar los servicios, la meta y la recompensa. Usar el flujo de atención para nuevas visitas. Las visitas ya registradas conservan su QR de sello.
 
-El dueño verifica presencialmente la identidad del cliente y entrega la tarjeta privada cuando haga falta. Ese enlace se puede volver a abrir y el navegador recuerda una tarjeta a la vez. El QR de sello es distinto, dura 15 minutos y se canjea al confirmar desde la tarjeta vinculada a la visita. Si se vuelve a emitir antes de reclamarlo, el anterior deja de funcionar. El dueño registra el canje de recompensas disponibles desde el panel.
+El dueño verifica presencialmente la identidad del cliente y entrega la tarjeta privada cuando haga falta. Al abrir ese enlace, la API guarda la tarjeta en una cookie HttpOnly de 400 días y la retira de la barra de direcciones; el navegador recuerda una tarjeta a la vez. El QR de sello es distinto, dura 15 minutos y se canjea al confirmar desde la tarjeta vinculada a la visita. Si se vuelve a emitir antes de reclamarlo, el anterior deja de funcionar. El dueño registra el canje de recompensas disponibles desde el panel.
 
 
 
 
 ## Atención mediante QR
 
-En Lealtad, **Generar QR de atención** reúne los flujos de cita y visita espontánea. Verifica presencialmente el teléfono y elige el servicio. Si es la primera visita, entrega también el enlace privado de la tarjeta. El cliente abre la tarjeta y luego confirma la atención desde el QR. El QR dura 15 minutos y solo funciona con la tarjeta del cliente verificado.
+En Lealtad, **Generar QR de atención** reúne los flujos de cita y visita espontánea. Verifica presencialmente el teléfono y elige el servicio. Si es la primera visita, entrega también el enlace privado de la tarjeta. El cliente abre la tarjeta y luego confirma la atención desde el QR. El QR dura 15 minutos y solo funciona con la tarjeta del cliente verificado. Junto al QR aparece un código de 6 dígitos: si el cliente no puede escanear, lo escribe en su tarjeta. El código solo sirve para ese cliente y se bloquea tras 5 intentos fallidos; el QR sigue funcionando.
 
 Si hay una única cita del día para ese cliente y servicio que ya comenzó, la confirmación completa la cita y registra su visita. Sin una cita correspondiente, se registra la visita espontánea. Si hay varias citas posibles, el propietario confirma la correcta en Agenda. La visita otorga un sello cuando el servicio participa. Las citas del día anterior que siguen confirmadas aparecen como **Sin confirmar atención** para revisión del propietario.
 

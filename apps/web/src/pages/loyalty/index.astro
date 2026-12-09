@@ -11,4 +11,8 @@ import LoyaltyCard from '../../components/LoyaltyCard';
   body {background:#f6f3ed;color:#242320;font:1rem/1.55 system-ui,sans-serif}
   main {max-width:38rem;margin:auto;padding:2rem 1rem}
   main :global(button) {font:inherit;background:#743527;color:white;border:0;padding:.65rem;cursor:pointer}
+  main :global(button:disabled) {opacity:.55;cursor:default}
+  main :global(.code-form) {display:grid;gap:.5rem;margin:1.25rem 0}
+  main :global(.code-form label) {display:grid;gap:.35rem}
+  main :global(.code-form input) {font:1.5rem/1.2 ui-monospace,monospace;letter-spacing:.35em;padding:.5rem;max-width:12ch;border:1px solid #8a7f74}
 </style>

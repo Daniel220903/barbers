@@ -89,6 +89,10 @@ test('owner access, tenant isolation and weekly agenda', async t => {
   const token = randomBytes(32).toString('hex');
   const booking = { token, service:serviceId, start:slots.slots[0], version:slots.version, name:'Cliente Demo', phone:'+12025550100' };
   const bookingPath = 'public/boxers-zona-real/appointments';
+  // Turnstile: sin token se rechaza; el token de prueba lo aprueba la clave secreta de prueba (requiere red).
+  assert.equal((await request(bookingPath,'POST',booking)).status,403);
+  assert.equal((await request('public/boxers-zona-real/catalog').then(r=>r.json())).turnstileSiteKey,'1x00000000000000000000AA');
+  booking.turnstile = 'XXXX.DUMMY.TOKEN.XXXX';
   const created = await request(bookingPath,'POST',booking);
   assert.equal(created.status,201,await created.text());
   assert.equal((await request(bookingPath,'POST',booking)).status,200);
@@ -101,6 +105,54 @@ test('owner access, tenant isolation and weekly agenda', async t => {
   const cancelled = await request(management+'cancel','POST',{token});
   assert.equal(cancelled.status,200);
   assert.equal((await cancelled.json()).status,'cancelled');
+
+  // Lealtad: código de 6 dígitos y tarjeta en cookie HttpOnly.
+  const extraId = crypto.randomUUID();
+  assert.equal((await request('owner/services','POST',{...service,id:extraId})).status,201);
+  assert.equal((await request('owner/loyalty/program','PUT',{required:2,description:'Corte gratis',days:30,services:[serviceId,extraId]})).status,200);
+  const customer = { name:'Cliente Lealtad', phone:'+12025550111' };
+  const issued = await request('owner/loyalty/attendance','POST',{...customer,service:serviceId});
+  assert.equal(issued.status,201);
+  const attendance = await issued.json();
+  assert.match(attendance.code,/^\d{6}$/);
+  assert.ok(attendance.card);
+  let card = '';
+  const loyalty = (action,body={},source=origin) => server.fetch(origin+'/api/customer/loyalty/'+action,{method:'POST',
+    headers:{origin:source,cookie:card,'content-type':'application/json','cf-connecting-ip':'127.0.0.1'},body:JSON.stringify(body)});
+  assert.equal((await loyalty('access',{token:attendance.card},'http://elsewhere.invalid')).status,403);
+  assert.equal((await loyalty('access')).status,404);
+  const opened = await loyalty('access',{token:attendance.card});
+  assert.equal(opened.status,200);
+  const setCookie = opened.headers.getSetCookie().find(value=>value.startsWith('loyalty_card='));
+  assert.match(setCookie,/HttpOnly/i);
+  assert.match(setCookie,/Max-Age=34560000/);
+  card = setCookie.split(';')[0];
+  assert.equal((await (await loyalty('access')).json()).cycle.stamps,0);
+  const wrong = code => String((Number(code)+1)%1_000_000).padStart(6,'0');
+  assert.equal((await loyalty('code',{code:wrong(attendance.code)})).status,409);
+  const claimed = await loyalty('code',{code:attendance.code});
+  assert.equal(claimed.status,200,await claimed.clone().text());
+  assert.deepEqual(await claimed.json(),{ok:true,kind:'attendance',stamped:true});
+  assert.equal((await loyalty('code',{code:attendance.code})).status,409);
+  assert.equal((await (await loyalty('access')).json()).cycle.stamps,1);
+  // Cinco intentos fallidos bloquean el código aunque después llegue el correcto.
+  const second = await (await request('owner/loyalty/attendance','POST',{...customer,service:extraId})).json();
+  for (let i = 0; i < 5; i++) assert.equal((await loyalty('code',{code:wrong(second.code)})).status,409);
+  assert.equal((await loyalty('code',{code:second.code})).status,409);
+  // El QR sigue funcionando: su token es de 256 bits y no depende de los intentos del código.
+  assert.equal((await loyalty('attendance',{qr:second.token})).status,200);
+  const forgotten = await loyalty('forget');
+  assert.match(forgotten.headers.getSetCookie().join(),/loyalty_card=;/);
+  card = '';
+  assert.equal((await loyalty('access')).status,404);
+
+  // Límite por IP en escrituras públicas: 30 por minuto.
+  const burst = () => server.fetch(origin+'/api/customer/loyalty/forget',{method:'POST',
+    headers:{origin,'content-type':'application/json','cf-connecting-ip':'198.51.100.7'},body:'{}'});
+  const statuses = [];
+  for (let i = 0; i < 31; i++) statuses.push((await burst()).status);
+  assert.equal(statuses.filter(status=>status===429).length,1,statuses.join());
+
   assert.equal((await request('auth/sign-out','POST',{})).status,200);
   assert.equal((await request('owner/agenda')).status,401);
 });

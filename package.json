@@ -13,6 +13,9 @@
     "db:check": "corepack pnpm --filter @micrositios/api exec wrangler d1 execute DB --local --command \"SELECT 1 AS ready\"",
     "db:migrate": "corepack pnpm --filter @micrositios/api exec wrangler d1 migrations apply DB --local",
     "db:seed": "corepack pnpm --filter @micrositios/api exec wrangler d1 execute DB --local --file ../../packages/database/seed.sql",
-    "db:test": "node apps/api/test/database.mjs"
+    "db:test": "node apps/api/test/database.mjs",
+    "db:migrate:prod": "corepack pnpm --filter @micrositios/api exec wrangler d1 migrations apply DB --remote --env production",
+    "db:provision:prod": "corepack pnpm --filter @micrositios/api exec wrangler d1 execute DB --remote --env production --file ../../packages/database/production/boxers-zona-real.sql",
+    "deploy:prod": "corepack pnpm build && corepack pnpm --filter @micrositios/api exec wrangler deploy --env production"
   }
 }

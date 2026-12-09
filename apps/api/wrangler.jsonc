@@ -1,4 +1,5 @@
 {
+  // Configuración local por defecto. Producción vive en env.production (`--env production`).
   "name": "micrositios-local",
   "main": "src/index.ts",
   "compatibility_date": "2025-11-01",
@@ -17,10 +18,51 @@
       "migrations_dir": "../../packages/database/migrations"
     }
   ],
+  "ratelimits": [
+    {
+      "name": "PUBLIC_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ],
   "compatibility_flags": [
     "nodejs_compat"
   ],
   "vars": {
-    "BETTER_AUTH_URL": "http://127.0.0.1:8787"
+    "BETTER_AUTH_URL": "http://127.0.0.1:8787",
+    // Claves públicas de prueba de Turnstile: siempre aprueban. Nunca usarlas en producción.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA"
+  },
+  "env": {
+    "production": {
+      "name": "micrositios",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "citas.lortss.com", "custom_domain": true }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "micrositios",
+          "database_id": "f27d0bac-05ba-465d-a616-5d0c96a66def",
+          "migrations_dir": "../../packages/database/migrations"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "PUBLIC_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 30, "period": 60 }
+        }
+      ],
+      "observability": { "enabled": true },
+      // BETTER_AUTH_SECRET y TURNSTILE_SECRET_KEY se cargan con `wrangler secret put --env production`.
+      "vars": {
+        "BETTER_AUTH_URL": "https://citas.lortss.com",
+        // Clave pública del widget de Turnstile para citas.lortss.com.
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGmxfqm8B2dDnaaa"
+      }
+    }
   }
 }

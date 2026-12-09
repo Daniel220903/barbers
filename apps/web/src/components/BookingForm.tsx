@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import BookingCalendar from './BookingCalendar';
+import Turnstile from './Turnstile';
 import type { Catalog } from '@micrositios/shared';
 
 export function localHour(start:number,zone:string) {
@@ -34,6 +35,9 @@ export default function BookingForm({slug,catalog}:{slug:string;catalog:Catalog}
   const [busy,setBusy]=useState(false);
   const [refresh,setRefresh]=useState(0);
   const [link,setLink]=useState('');
+  const [captcha,setCaptcha]=useState('');
+  const [captchaRound,setCaptchaRound]=useState(0);
+  const siteKey=catalog.turnstileSiteKey;
   const token=useRef<{payload:string;value:string} | null>(null);
   const endpoint='/api/public/'+encodeURIComponent(slug);
   const selected=catalog.services.find(s=>s.id===service)!;
@@ -52,7 +56,7 @@ export default function BookingForm({slug,catalog}:{slug:string;catalog:Catalog}
   },[endpoint,date,service,resource,refresh]);
   async function confirm(e:SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
-    if(!options || !options.slots.includes(start) || busy)return;
+    if(!options || !options.slots.includes(start) || busy || (siteKey && !captcha))return;
     const fields=new FormData(e.currentTarget);
     const payload={service,resource:resource || undefined,start,version:selected.version,name:fields.get('name'),phone:fields.get('phone')};
     const signature=JSON.stringify(payload);
@@ -60,13 +64,15 @@ export default function BookingForm({slug,catalog}:{slug:string;catalog:Catalog}
     const secret=token.current.value;
     setBusy(true);setMessage('');
     try {
-      const r=await fetch(endpoint+'/appointments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,token:secret})});
+      const r=await fetch(endpoint+'/appointments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,token:secret,turnstile:captcha || undefined})});
       if(r.status===409){setRefresh(n=>n+1);setMessage('El turno o el servicio cambió. Revisa los horarios y, si cambió el precio, recarga el catálogo.');return;}
+      if(r.status===403){setMessage('No pudimos verificar que la reserva la haces tú. Intenta de nuevo.');return;}
+      if(r.status===429){setMessage('Demasiados intentos. Espera un minuto y vuelve a intentarlo.');return;}
       if(r.status===400){setMessage('Revisa tu nombre y teléfono. Para números fuera de México incluye el prefijo internacional.');return;}
       if(!r.ok || !(await r.json()).confirmed)throw Error();
       setLink('/appointment/#'+secret);
     }catch{setMessage('No pudimos verificar la confirmación. Vuelve a enviar los mismos datos para recuperar el resultado.');}
-    finally{setBusy(false);}
+    finally{setBusy(false);setCaptchaRound(n=>n+1);}
   }
   if(link)return <section><h3>Cita confirmada</h3><p>{selected.name} · {date} · {localHour(start,options!.timezone)}</p>
     <a href={link}>Abrir mi enlace privado de cita</a><p>Guarda este enlace para consultar, cancelar o cambiar tu cita.</p></section>;
@@ -102,7 +108,8 @@ export default function BookingForm({slug,catalog}:{slug:string;catalog:Catalog}
         <label>Teléfono<input type="tel" name="phone" placeholder="Tu teléfono" autoComplete="tel" required maxLength={32}/></label>
       </div>
       <p className="booking-status" role="status">{message || (date && !options ? 'Consultando horarios…' : options && !options.slots.length ? 'No hay turnos disponibles para esta selección.' : '')}</p>
-      <button className="booking-submit" disabled={!start || busy}>{busy ? 'Confirmando…' : 'Reservar cita'}</button>
+      {siteKey && <Turnstile siteKey={siteKey} generation={captchaRound} onToken={setCaptcha}/>}
+      <button className="booking-submit" disabled={!start || busy || (!!siteKey && !captcha)}>{busy ? 'Confirmando…' : siteKey && !captcha ? 'Verificando…' : 'Reservar cita'}</button>
     </fieldset>
   </form>;
 }

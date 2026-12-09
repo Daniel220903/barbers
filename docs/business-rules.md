@@ -66,7 +66,8 @@
 | LOY-17 | P | Las recompensas guardan descripción y fecha de vencimiento al emitirse. Si no hay vencimiento, fecha nula. Canje único por recompensa disponible, solo antes de vencer. |
 | LOY-18 | P | Si una visita no es elegible para la versión del ciclo, se registra sin sello. No se transfieren sellos o recompensas entre negocios. |
 | LOY-19 | P | Si se deshabilita el módulo, detener nuevas visitas de lealtad; preservar historial y recompensas. Política de cumplimiento de recompensas existentes deberá resolverse antes de producción. |
-| LOY-20 | P | Enlace privado emitido por propietario después de verificar identidad presencialmente; QR contiene el enlace o identificador opaco, nunca teléfono en claro. Rotar token invalida anterior. |
+| LOY-20 | P | Enlace privado emitido por propietario después de verificar identidad presencialmente; QR contiene el enlace o identificador opaco, nunca teléfono en claro. Rotar token invalida anterior. El navegador conserva la tarjeta en una cookie HttpOnly. |
+| LOY-22 | P | Cada QR de sello o atención tiene un código alternativo de 6 dígitos, de un solo uso, que vence con el QR, solo funciona con la tarjeta de su cliente y se bloquea tras 5 intentos fallidos. |
 | LOY-21 | P | Ajustes y anulaciones no se implementan como edición directa del contador. POC sin reversión automática tras emitir/canjear recompensa; soporte manual auditado, política comercial pendiente. |
 
 ## IA

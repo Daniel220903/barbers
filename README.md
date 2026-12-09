@@ -10,6 +10,7 @@ Base local de una plataforma de micrositios comerciales para pequeños negocios.
 - [Diagrama DBML](docs/schema.dbml)
 - [Instrucciones de IA](AGENTS.md)
 - [Inicialización y plan de trabajo](docs/setup.md)
+- [Despliegue en producción](docs/deploy.md)
 
 ## Ejecución local
 

@@ -16,8 +16,8 @@ export default function OwnerLoyalty({agenda,submit}:Props) {
   const [page,setPage]=useState(1);
   const delivery = useRef<HTMLDialogElement>(null);
   const [message,setMessage]=useState('');
-  const [share,setShare]=useState<{url:string;image:string;label:string}>();
-  const [attendance,setAttendance]=useState<{url:string;image:string;cardUrl:string|null;customerId:string;hasAppointment:boolean}>();
+  const [share,setShare]=useState<{url:string;image:string;label:string;code?:string}>();
+  const [attendance,setAttendance]=useState<{url:string;image:string;code:string;cardUrl:string|null;customerId:string;hasAppointment:boolean}>();
   const [issuing,setIssuing]=useState(false);
   useEffect(()=>{ if (share && !delivery.current?.open) delivery.current?.showModal(); },[share]);
   useEffect(()=>{
@@ -34,9 +34,9 @@ export default function OwnerLoyalty({agenda,submit}:Props) {
     try {
       const response=await fetch('/api/owner/loyalty/'+path,{method:'POST'});
       if(!response.ok)throw Error();
-      const {token}=await response.json();
+      const {token,code}=await response.json();
       const url=location.origin+'/loyalty/#'+kind+'='+token;
-      setShare({url,image:await QRCode.toDataURL(url),label:kind==='card'?'Nuevo acceso a la tarjeta':'QR de sello para visita registrada'});
+      setShare({url,code,image:await QRCode.toDataURL(url),label:kind==='card'?'Nuevo acceso a la tarjeta':'QR de sello para visita registrada'});
     }catch{setMessage('No se pudo generar el enlace.');}
   }
   return <section>
@@ -76,7 +76,7 @@ export default function OwnerLoyalty({agenda,submit}:Props) {
             throw Error(errors[result.error] || 'No se pudo generar el QR de atención.');
           }
           const url=location.origin+'/loyalty/#attendance='+result.token;
-          setAttendance({url,image:await QRCode.toDataURL(url),
+          setAttendance({url,code:result.code,image:await QRCode.toDataURL(url),
             cardUrl:result.card?location.origin+'/loyalty/#card='+result.card:null,
             customerId:result.customerId,hasAppointment:result.hasAppointment});
         } catch(error) {setMessage(error instanceof Error?error.message:'No se pudo generar el QR.');}
@@ -91,10 +91,11 @@ export default function OwnerLoyalty({agenda,submit}:Props) {
       {attendance && <section className="attendance-result" aria-labelledby="attendance-code-title">
         <div>
           <h3 id="attendance-code-title">QR de atención</h3>
-          <p>Muéstrale este código al cliente. Es de un solo uso y vence en 15 minutos.</p>
+          <p>Muéstrale el QR al cliente o díctale el código. Es de un solo uso y vence en 15 minutos.</p>
           <p>{attendance.hasAppointment?'La confirmación completa la cita.':'La confirmación registra la visita.'}</p>
         </div>
         <img src={attendance.image} alt="QR de atención de un solo uso" width="192" height="192"/>
+        <p className="claim-code" aria-label={'Código '+attendance.code.split('').join(' ')}>{attendance.code}</p>
         <div className="attendance-links">
           <a href={attendance.url} target="_blank" rel="noreferrer">Abrir como cliente</a>
           <button className="secondary" type="button" onClick={()=>setAttendance(undefined)}>Ocultar QR</button>
@@ -154,6 +155,7 @@ export default function OwnerLoyalty({agenda,submit}:Props) {
         {share && <>
           <h3 id="loyalty-delivery-title">{share.label}</h3>
           <img src={share.image} alt={share.label} width="192" height="192"/>
+          {share.code && <p className="claim-code" aria-label={'Código '+share.code.split('').join(' ')}>{share.code}</p>}
           <p><a href={share.url} target="_blank" rel="noreferrer">Abrir enlace en otra pestaña</a></p>
           <button className="secondary" type="button" onClick={()=>delivery.current?.close()}>Cerrar</button>
         </>}

@@ -8,6 +8,7 @@ export const slugSchema = z.string().max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const catalogSchema = z.object({
   timezone: z.string().default('America/Mexico_City'),
   bookingsEnabled: z.boolean(),
+  turnstileSiteKey: z.string().max(100).optional(),
   loyaltyEnabled: z.boolean().default(false),
   currency: z.string().regex(/^[A-Z]{3}$/),
   services: z.array(z.object({
@@ -70,6 +71,7 @@ export const bookingQuery = z.object({ service:serviceKey, date:dateSchema, reso
 export const createBooking = z.object({
   service:serviceKey, resource:serviceKey.optional(), start:startTime, version:z.number().int().positive(),
   token:accessToken, name:z.string().trim().min(1).max(120), phone:z.string().trim().min(7).max(32),
+  turnstile:z.string().min(1).max(2048).optional(),
 }).strict();
 export const manageBooking = z.object({token:accessToken,date:dateSchema.optional(),start:startTime.optional()}).strict();
 
@@ -82,8 +84,10 @@ export const loyaltyProgram = z.object({required:z.number().int().min(1).max(100
     .refine(ids=>new Set(ids).size===ids.length)}).strict();
 export const attendanceInput = z.object({name:z.string().trim().min(1).max(120),phone:z.string().trim().min(7).max(32),
   service:serviceKey}).strict();
-export const loyaltyAccess = z.object({token:accessToken}).strict();
+// El token de la tarjeta llega en el primer enlace; después viaja en una cookie HttpOnly.
+export const loyaltyAccess = z.object({token:accessToken.optional()}).strict();
 export const loyaltyClaim = loyaltyAccess.extend({qr:accessToken});
+export const loyaltyCode = loyaltyAccess.extend({code:z.string().regex(/^\d{6}$/)});
 
 
 

@@ -5,6 +5,7 @@ import { ownerAuth, type OwnerBindings } from './auth';
 import { Hono } from 'hono';
 import { catalogSchema, slugSchema, healthPath, type Health } from '@micrositios/shared';
 import { checkDatabase, getPublicCatalog } from '@micrositios/database';
+import { publicLimit } from './protection';
 
 const app = new Hono<{ Bindings: OwnerBindings }>();
 
@@ -14,13 +15,16 @@ app.get(healthPath, async (c) => {
   return c.json({ ok } satisfies Health, ok ? 200 : 503);
 });
 
+app.use('/api/public/*', publicLimit);
+app.use('/api/customer/*', publicLimit);
+
 app.get('/api/public/:slug/catalog', async (c) => {
   c.header('Cache-Control', 'no-store');
   const slug = slugSchema.safeParse(c.req.param('slug'));
   if (!slug.success) return c.json({ error: 'invalid_slug' }, 400);
   const catalog = await getPublicCatalog(c.env.DB, slug.data);
   if (!catalog) return c.json({ error: 'not_found' }, 404);
-  return c.json(catalogSchema.parse(catalog));
+  return c.json(catalogSchema.parse({ ...catalog, turnstileSiteKey: c.env.TURNSTILE_SITE_KEY }));
 });
 
 app.route('/api', bookings);
